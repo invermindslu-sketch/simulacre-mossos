@@ -509,6 +509,39 @@ function plan(items){
   return{days:days,wk:wk};
 }
 
+/* ---------- 12b. EXPORTAR LES RESPOSTES ---------- */
+function fullText(){
+  const L=[],d=new Date().toLocaleDateString("ca-ES");
+  L.push("RESPOSTES DEL SIMULACRE DE LA 3a PROVA — "+d,"");
+  L.push("== CURRÍCULUM ==");
+  CVF.forEach(f=>{const v=S.cv[f.id];if(v)L.push(f.q+": "+v)});
+  CVREP.forEach(r=>{
+    const rows=(S.rep[r.id]||[]).filter(x=>Object.keys(x).some(k=>x[k]));
+    if(!rows.length)return;
+    L.push("","-- "+r.title);
+    rows.forEach(row=>L.push("   "+r.fields.map(f=>f[1]+": "+(row[f[0]]||"—")).join(" | ")));
+  });
+  L.push("","== BIODATA ==");
+  BIO.forEach(g=>{
+    L.push("","-- "+g.g.toUpperCase());
+    g.qs.forEach(f=>{
+      const v=S.bio[f.id];
+      if(f.t==="s")L.push(f.q+"   ["+(v?v+"/5":"sense respondre")+"]");
+      else L.push("",f.q,(v&&String(v).trim())?String(v).trim():"(sense respondre)");
+    });
+  });
+  const ks=Object.keys(S.star).filter(k=>S.star[k]&&S.star[k].trim());
+  if(ks.length){
+    L.push("","== RESPOSTES D'ENTREVISTA ==");
+    const qs=interviewQs();
+    ks.sort((a,b)=>a-b).forEach(k=>{
+      const q=qs[+k];
+      L.push("",(q?q.q:"Pregunta "+(+k+1)),S.star[k].trim());
+    });
+  }
+  return L.join("\n");
+}
+
 /* ---------- 13. INFORME ---------- */
 function drawReport(){
   const pn=scoreN(),pi=scoreI();
@@ -597,6 +630,10 @@ function drawReport(){
   h+='<div class="card"><h2>Resum per enviar</h2><p class="muted">Copia això i envia-ho per repassar-ho amb algú. No conté el text del biodata, només els resultats.</p>'+
      '<textarea class="dump" id="dump" readonly>'+esc(txt)+'</textarea>'+
      '<button class="btn ghost small" id="copy" style="margin-top:10px">Copia l\'informe</button></div>';
+  h+='<div class="card"><h2>Les teves respostes</h2>'+
+     '<p class="muted">Aquest botó copia-ho tot: el currículum, el biodata i el que hagis escrit a les preguntes d\'entrevista. Serveix per enviar-ho a qui t\'estigui ajudant a preparar la prova, perquè et digui què no se sosté. Ho copies i ho envies tu: d\'aquesta pàgina no surt res sol.</p>'+
+     '<button class="btn ghost small" id="copyall">Copia totes les meves respostes</button>'+
+     '<textarea class="dump" id="dumpall" readonly hidden style="margin-top:10px"></textarea></div>';
   h+='<div class="row2"><button class="btn ghost" data-nav="-1">Tornar a l\'entrevista</button>'+
      '<button class="btn ghost" id="reset">Esborrar-ho tot i començar</button></div>';
   $("view").innerHTML=h;
@@ -677,6 +714,15 @@ document.addEventListener("click",e=>{
     (navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject())
       .then(()=>{b.textContent="Copiat"})
       .catch(()=>{ta.removeAttribute("readonly");ta.select();b.textContent="Selecciona i copia"});
+    return;
+  }
+  if(b.id==="copyall"){
+    const t=fullText(),ta=$("dumpall");
+    ta.value=t;
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject())
+      .then(()=>{b.textContent="Copiat — ja ho pots enganxar"})
+      .catch(()=>{ta.hidden=false;ta.removeAttribute("readonly");ta.focus();ta.select();
+        b.textContent="Selecciona el text de sota i copia'l"});
     return;
   }
   if(b.id==="reset"){
