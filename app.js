@@ -513,6 +513,8 @@ function plan(items){
 function fullText(){
   const L=[],d=new Date().toLocaleDateString("ca-ES");
   L.push("RESPOSTES DEL SIMULACRE DE LA 3a PROVA — "+d,"");
+  const dmp=$("dump");
+  if(dmp&&dmp.value)L.push(dmp.value.trim(),"");
   L.push("== CURRÍCULUM ==");
   CVF.forEach(f=>{const v=S.cv[f.id];if(v)L.push(f.q+": "+v)});
   CVREP.forEach(r=>{
@@ -631,7 +633,7 @@ function drawReport(){
      '<textarea class="dump" id="dump" readonly>'+esc(txt)+'</textarea>'+
      '<button class="btn ghost small" id="copy" style="margin-top:10px">Copia l\'informe</button></div>';
   h+='<div class="card"><h2>Les teves respostes</h2>'+
-     '<p class="muted">Aquest botó copia-ho tot: el currículum, el biodata i el que hagis escrit a les preguntes d\'entrevista. Serveix per enviar-ho a qui t\'estigui ajudant a preparar la prova, perquè et digui què no se sosté. Ho copies i ho envies tu: d\'aquesta pàgina no surt res sol.</p>'+
+     '<p class="muted">Aquest botó copia-ho tot de cop: els resultats del test, el currículum, el biodata i el que hagis escrit a les preguntes d\'entrevista. És el que has d\'enviar a qui t\'estigui ajudant a preparar la prova, perquè pugui llegir les teves respostes al costat del teu perfil. Ho copies i ho envies tu: d\'aquesta pàgina no surt res sol.</p>'+
      '<button class="btn ghost small" id="copyall">Copia totes les meves respostes</button>'+
      '<textarea class="dump" id="dumpall" readonly hidden style="margin-top:10px"></textarea></div>';
   h+='<div class="row2"><button class="btn ghost" data-nav="-1">Tornar a l\'entrevista</button>'+
