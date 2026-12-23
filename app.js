@@ -156,7 +156,6 @@ const CVF=[
  {id:"cv_idio",t:"txt",q:"Altres idiomes i nivell",hint:"Puntuen com a mèrit a la fase de concurs."}
 ];
 const CVREP=[
- {id:"vl",title:"Vida laboral (informe de l'INSS)",hint:"Copia aquí els períodes tal com surten a l'informe de la Seguretat Social. La pàgina els comparara amb el que has posat a experiència laboral.",fields:[["empresa","Empresa segons l'informe"],["ini","Alta (AAAA-MM)"],["fi","Baixa (AAAA-MM, buit si continua)"]]},
  {id:"est",title:"Estudis",fields:[["titol","Titulació"],["centre","Centre"],["ini","Inici (AAAA-MM)"],["fi","Fi (AAAA-MM)"]]},
  {id:"exp",title:"Experiència laboral",fields:[["empresa","Empresa"],["lloc","Lloc de treball"],["func","Funcions principals"],["ini","Inici (AAAA-MM)"],["fi","Fi (AAAA-MM, buit si hi segueixes)"],["motiu","Motiu de sortida"]]},
  {id:"cur",title:"Formació complementària",fields:[["curs","Curs"],["hores","Hores"],["any","Any"]]},
@@ -165,7 +164,7 @@ const CVREP=[
 
 /* ---------- 4. ESTAT ---------- */
 const KEY="simulacre-mossos-v1";
-const blank=()=>({step:0,cv:{},rep:{vl:[],est:[],exp:[],cur:[],act:[]},bio:{},an:[],ai:[],pn:0,pi:0,t0:null,tEnd:null});
+const blank=()=>({step:0,cv:{},rep:{est:[],exp:[],cur:[],act:[]},bio:{},an:[],ai:[],pn:0,pi:0,t0:null,tEnd:null});
 let S=blank();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
@@ -200,7 +199,7 @@ const QN=buildN(),QI=buildI();
 /* ---------- 6. PASSOS ---------- */
 const STEPS=[
  {id:"intro",name:"Instruccions"},
- {id:"cv",name:"Currículum i vida laboral"},
+ {id:"cv",name:"Currículum"},
  {id:"bio",name:"Qüestionari del dia"},
  {id:"pn",name:"Test · format normatiu"},
  {id:"pi",name:"Test · format ipsatiu"},
@@ -256,7 +255,13 @@ function wcPaint(){
 const allBio=()=>BIO.reduce((a,g)=>a.concat(g.qs),[]);
 
 function drawCV(){
-  let h='<h1>Currículum i vida laboral</h1><p class="muted">El dia de la prova s\'entrega l\'informe de vida laboral de l\'INSS i s\'omple un qüestionari sobre el currículum. Demana l\'informe abans i copia\'n els períodes aquí: la pàgina els creuarà amb la teva experiència i et marcarà què no quadra.</p><div class="card">';
+  let h='<h1>Currículum</h1>'+
+    '<div class="card" style="border-left:4px solid var(--warn)">'+
+    '<h2 style="margin-top:0">Abans de res: la vida laboral</h2>'+
+    '<p>El dia de la prova has d\'entregar l\'informe de vida laboral emès per la Seguretat Social. És un document oficial amb totes les teves altes i baixes, i el tribunal el té al costat del que tu hagis escrit.</p>'+
+    '<p><strong>Tingues-ho present mentre omples això:</strong> poden contrastar cada data. No inventis res, no allarguis cap període i no et saltis cap feina perquè et sembli poc rellevant. Si una cosa no quadra, val més que la puguis explicar tu.</p>'+
+    '<p class="muted" style="margin:0">Demana l\'informe abans del dia i tingue\'l davant quan repassis les teves dates.</p></div>'+
+    '<div class="card">';
   h+=CVF.map(f=>field(f,S.cv[f.id]||"","cv")).join("")+'</div>';
   CVREP.forEach(r=>{
     h+='<h3>'+r.title+'</h3><div class="card" id="rep_'+r.id+'">'+
@@ -378,29 +383,6 @@ function cvGaps(){
   if(end){const g=monthsBetween(end,cur);if(g!==null&&g>=5)out.push([end,cur,g])}
   return out;
 }
-function vlCheck(){
-  const out=[],mb=monthsBetween;
-  const vl=(S.rep.vl||[]).filter(r=>/^\d{4}-\d{1,2}/.test(r.ini||""));
-  const ex=(S.rep.exp||[]).filter(r=>/^\d{4}-\d{1,2}/.test(r.ini||""));
-  if(!vl.length)return out;
-  const near=(a,b)=>{const d=mb(a.slice(0,7),b.slice(0,7));return d!==null&&Math.abs(d)<=2};
-  vl.forEach(v=>{
-    const m=ex.find(e=>near(e.ini,v.ini));
-    if(!m)out.push({sev:"bad",txt:"A la vida laboral hi ha un període que comença el "+v.ini.slice(0,7)+
-      (v.empresa?" ("+v.empresa+")":"")+" que no apareix a la teva experiència laboral."});
-    else{
-      const f1=/^\d{4}-\d{1,2}/.test(v.fi||"")?v.fi.slice(0,7):null,
-            f2=/^\d{4}-\d{1,2}/.test(m.fi||"")?m.fi.slice(0,7):null;
-      if(f1&&f2&&Math.abs(mb(f1,f2))>2)
-        out.push({sev:"warn",txt:"La data de baixa de "+(m.empresa||v.empresa||"una feina")+" no coincideix: vida laboral "+f1+", currículum "+f2+"."});
-    }
-  });
-  ex.forEach(e=>{
-    if(!vl.some(v=>near(v.ini,e.ini)))
-      out.push({sev:"warn",txt:(e.empresa||"Una feina del currículum")+" no apareix a la vida laboral. Si era autònoma, fora d'Espanya o sense contracte, tingues preparada l'explicació."});
-  });
-  return out;
-}
 function bioIssues(){
   const out=[];
   allBio().forEach(f=>{
@@ -482,7 +464,7 @@ function plan(items){
   const top=[].concat(pick("contra",3),pick("perfil",3),pick("control",2),pick("cv",2),pick("bio",3)).map(x=>phrase(x.txt));
   wk.push({t:"Ara — el currículum i la documentació",li:[
     "Quadra les dates del currículum. Cada buit de més de quatre mesos, amb una explicació preparada i amb dades concretes.",
-    "Demana l'informe de vida laboral a la Seguretat Social, copia'n els períodes al simulacre i mira què no quadra.",
+    "Demana l'informe de vida laboral a la Seguretat Social i comprova, data a data, que el teu currículum hi quadra. És el document amb què poden contrastar-te.",
     "Mira a la convocatòria què s'ha de portar el dia de la prova i tingues-ho llest amb antelació, no l'última nit."]});
   wk.push({t:"Les properes setmanes — el biodata",li:[
     "El que escriguis el dia de la prova queda fixat i és el guió de l'entrevista, que arriba setmanes o mesos després. Escriu només allò que puguis sostenir d'aquí a tres mesos.",
@@ -581,15 +563,8 @@ function drawReport(){
      c.map(x=>'<div class="flag '+x[0]+'"><b>'+esc(x[1])+'</b><span>'+esc(x[2])+'</span></div>').join("")+'</div>';
 
   /* currículum i biodata */
-  h+='<div class="card"><h2>Currículum, vida laboral i qüestionari</h2>';
-  const vlc=vlCheck();
-  if(vlc.length){vlc.slice(0,10).forEach(x=>{items.push({src:"cv",sev:x.sev,txt:x.txt});
-    h+='<div class="flag '+x.sev+'"><b>'+esc(x.txt)+'</b></div>'});
-  }else if((S.rep.vl||[]).length){
-    h+='<div class="flag ok"><b>La vida laboral quadra amb el currículum</b><span>Cada període de l\'informe té el seu lloc al que has escrit.</span></div>';
-  }else{
-    h+='<div class="flag warn"><b>No has introduït la vida laboral</b><span>Demana l\'informe a la Seguretat Social i copia\'n els períodes: és el document contra el qual contrastaran el que escriguis.</span></div>';
-  }
+  h+='<div class="card"><h2>Currículum i qüestionari</h2>';
+  h+='<div class="flag warn"><b>Contrasta-ho amb la teva vida laboral</b><span>El dia de la prova entregues l\'informe de l\'INSS. Les dates que escriguis han de quadrar amb les que hi consten.</span></div>';
   if(gaps.length){gaps.forEach(g=>{
     items.push({src:"cv",sev:"bad",txt:"Buit al currículum de "+g[2]+" mesos ("+g[0]+" a "+g[1]+")"});
     h+='<div class="flag bad"><b>Buit de '+g[2]+' mesos: '+g[0]+' → '+g[1]+'</b><span>Els buits de dates es pregunten sempre. Prepara què vas fer, amb dades.</span></div>'});
@@ -621,7 +596,7 @@ function drawReport(){
    "\n- Incoherència: "+incAvg.toFixed(2)+"\n- Respostes al mig: "+Math.round(pn.mid*100)+"%  extremes: "+Math.round(pn.ext*100)+"%  mitjana: "+pn.agr.toFixed(2)+"/7"+
    (dv.length?"\n- Divergència N>I a: "+dv.map(d=>d[0].k+" (+"+d[1]+")").join(", "):"")+
    "\n\nCURRÍCULUM\n"+(gaps.length?gaps.map(g=>"- Buit de "+g[2]+" mesos: "+g[0]+" a "+g[1]).join("\n"):"- Sense buits rellevants")+
-   "\n\nVIDA LABORAL\n"+(vlc.length?vlc.map(x=>"- ["+x.sev+"] "+x.txt).join("\n"):((S.rep.vl||[]).length?"- Quadra amb el currículum":"- No introduïda"))+
+
    "\n\nBIODATA\n"+(bi.length?bi.map(x=>"- ["+x.sev+"] "+x.txt).join("\n"):"- Complet")+
    "\n\nCONTRADICCIONS\n"+(cc.length?cc.map(x=>"- "+x[0]).join("\n"):"- Cap")+
    "\n\nPLA\n"+pl.wk.map(w=>w.t+"\n"+w.li.map(l=>"  · "+l).join("\n")).join("\n")+"\n";
@@ -648,13 +623,13 @@ function drawIntro(){
   '<p>Res d\'això et puntua per separat. La qualificació d\'apte o no apte surt al final, integrant el test amb l\'entrevista, que arriba setmanes o mesos després. El test, diuen les bases, és un element previ per orientar el contingut de l\'entrevista.</p>'+
   '<p class="muted" style="margin:0">Dit d\'una altra manera: el que escriguis aquell dia decideix per on t\'entraran després.</p></div>'+
   '<div class="card"><h2>Els passos</h2><ol style="margin:0;padding-left:18px">'+
-  '<li style="margin-bottom:6px"><strong>Currículum i vida laboral</strong> — creua els períodes de l\'informe de l\'INSS amb la teva experiència i marca el que no quadra.</li>'+
+  '<li style="margin-bottom:6px"><strong>Currículum</strong> — dades, estudis i experiència, amb avís sobre la vida laboral i detecció de buits de dates.</li>'+
   '<li style="margin-bottom:6px"><strong>Qüestionari del dia</strong> — currículum i interessos professionals, reconstruït a partir de les bases.</li>'+
   '<li style="margin-bottom:6px"><strong>Test normatiu</strong> — 128 afirmacions amb escala d\'1 a 7.</li>'+
   '<li style="margin-bottom:6px"><strong>Test ipsatiu</strong> — 42 tripletes: la que més i la que menys.</li>'+
   '<li><strong>Informe</strong> — perfil, contradiccions i pla fins al dia de la prova.</li></ol></div>'+
   '<div class="card"><h2>Abans de començar</h2><ul style="margin:0;padding-left:18px">'+
-  '<li style="margin-bottom:6px">Demana l\'informe de vida laboral a la Seguretat Social i tingues-lo a mà.</li>'+
+  '<li style="margin-bottom:6px">Demana l\'informe de vida laboral a la Seguretat Social i tingue\'l davant: les teves dates han de quadrar amb les seves.</li>'+
   '<li style="margin-bottom:6px">Al test, <strong>primera reacció</strong>. Pensar què convé és el que activen els controls.</li>'+
   '<li style="margin-bottom:6px">Al qüestionari, respon tu mateixa. Una resposta brillant que no et representa es desmunta mesos després.</li>'+
   '<li>Tot es desa <strong>només al teu mòbil</strong>. No s\'envia res enlloc.</li></ul></div>'+
