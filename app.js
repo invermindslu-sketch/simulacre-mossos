@@ -109,6 +109,15 @@ const BIO=[
  {id:"b_vol",t:"textarea",min:20,q:"Has fet voluntariat, associacionisme o activitats de grup?",hint:"Si no n'has fet, digues-ho clar i què has fet en el seu lloc."},
  {id:"b_lliure",t:"textarea",min:25,q:"Què fas amb el teu temps lliure habitualment?"}
 ]},
+{g:"Interessos professionals",hint:"Les bases diuen que el qüestionari del dia de la prova tracta sobre el currículum i els interessos professionals. Aquest bloc és la segona meitat.",qs:[
+ {id:"i_coneix",t:"textarea",min:40,q:"Què has fet per conèixer de prop la feina de mosso/a?",hint:"Gent del cos amb qui has parlat, jornades, lectures, visites. Dir que no has fet res és una resposta."},
+ {id:"i_espec",t:"textarea",min:40,q:"Quines especialitats o àmbits del cos t'interessen i per què?",hint:"Seguretat ciutadana, investigació, trànsit, ARRO, policia de proximitat, atenció a la víctima..."},
+ {id:"i_dest",t:"sel",q:"Quin àmbit de destinació acceptaries?",opts:["Qualsevol punt de Catalunya","Preferiria la meva zona, però acceptaria qualsevol","Només àrea metropolitana","Només comarques properes a casa"]},
+ {id:"i_torns",t:"sel",q:"Disponibilitat per a torns rotatius, nits i caps de setmana",opts:["Total","Alta, amb organització prèvia","Limitada per càrregues familiars","Limitada per altres motius"]},
+ {id:"i_formacio",t:"textarea",min:25,q:"Quina formació vols fer un cop dins del cos?"},
+ {id:"i_altres",t:"textarea",min:25,q:"Has participat en altres oposicions o processos selectius? Quins i com van acabar?",hint:"Ho contrastaran. Val més dir-ho tu."},
+ {id:"i_llarg",t:"textarea",min:30,q:"Què esperes de la teva carrera dins del cos a llarg termini?"}
+]},
 {g:"Motivació",qs:[
  {id:"b_perque",t:"textarea",min:70,q:"Per què vols ser mossa d'esquadra?",hint:"La pregunta més treballada de l'entrevista. Concreta, sense frases fetes com ajudar la gent."},
  {id:"b_cos",t:"textarea",min:40,q:"Per què aquest cos i no la Guàrdia Urbana, la Policia Local o la Guàrdia Civil?"},
@@ -147,6 +156,7 @@ const CVF=[
  {id:"cv_idio",t:"txt",q:"Altres idiomes i nivell",hint:"Puntuen com a mèrit a la fase de concurs."}
 ];
 const CVREP=[
+ {id:"vl",title:"Vida laboral (informe de l'INSS)",hint:"Copia aquí els períodes tal com surten a l'informe de la Seguretat Social. La pàgina els comparara amb el que has posat a experiència laboral.",fields:[["empresa","Empresa segons l'informe"],["ini","Alta (AAAA-MM)"],["fi","Baixa (AAAA-MM, buit si continua)"]]},
  {id:"est",title:"Estudis",fields:[["titol","Titulació"],["centre","Centre"],["ini","Inici (AAAA-MM)"],["fi","Fi (AAAA-MM)"]]},
  {id:"exp",title:"Experiència laboral",fields:[["empresa","Empresa"],["lloc","Lloc de treball"],["func","Funcions principals"],["ini","Inici (AAAA-MM)"],["fi","Fi (AAAA-MM, buit si hi segueixes)"],["motiu","Motiu de sortida"]]},
  {id:"cur",title:"Formació complementària",fields:[["curs","Curs"],["hores","Hores"],["any","Any"]]},
@@ -155,7 +165,7 @@ const CVREP=[
 
 /* ---------- 4. ESTAT ---------- */
 const KEY="simulacre-mossos-v1";
-const blank=()=>({step:0,cv:{},rep:{est:[],exp:[],cur:[],act:[]},bio:{},an:[],ai:[],pn:0,pi:0,star:{},t0:null,tEnd:null});
+const blank=()=>({step:0,cv:{},rep:{vl:[],est:[],exp:[],cur:[],act:[]},bio:{},an:[],ai:[],pn:0,pi:0,t0:null,tEnd:null});
 let S=blank();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
@@ -190,11 +200,10 @@ const QN=buildN(),QI=buildI();
 /* ---------- 6. PASSOS ---------- */
 const STEPS=[
  {id:"intro",name:"Instruccions"},
- {id:"cv",name:"Currículum"},
- {id:"bio",name:"Biodata"},
+ {id:"cv",name:"Currículum i vida laboral"},
+ {id:"bio",name:"Qüestionari del dia"},
  {id:"pn",name:"Test · format normatiu"},
  {id:"pi",name:"Test · format ipsatiu"},
- {id:"ent",name:"Entrevista"},
  {id:"rep",name:"Informe"}
 ];
 function chrome(){
@@ -202,7 +211,7 @@ function chrome(){
   $("steps").innerHTML=STEPS.map((s,j)=>'<i class="'+(j<i?"done":(j===i?"on":""))+'"></i>').join("");
   $("stepname").textContent=STEPS[i].name;
   let extra="";
-  if(S.t0&&i>0&&i<6){const m=Math.round((Date.now()-S.t0)/60000);extra=m+" min de sessió"}
+  if(S.t0&&i>0&&i<STEPS.length-1){const m=Math.round((Date.now()-S.t0)/60000);extra=m+" min de sessió"}
   if(i===3)extra=(S.pn+1)+" / "+QN.length;
   if(i===4)extra=(S.pi+1)+" / "+QI.length;
   $("stepmeta").textContent=extra;
@@ -211,7 +220,7 @@ function chrome(){
 function go(n){
   S.step=Math.max(0,Math.min(STEPS.length-1,n));
   if(S.step>0&&!S.t0)S.t0=Date.now();
-  if(S.step===6){S.tEnd=S.tEnd||Date.now();}
+  if(S.step===STEPS.length-1){S.tEnd=S.tEnd||Date.now();}
   save();draw();window.scrollTo(0,0);
 }
 
@@ -247,10 +256,11 @@ function wcPaint(){
 const allBio=()=>BIO.reduce((a,g)=>a.concat(g.qs),[]);
 
 function drawCV(){
-  let h='<h1>Currículum</h1><p class="muted">El dia de la prova aportes el currículum i les dades. Les incoherències de dates entre el que escrius aquí i el que expliques a l\'entrevista són el primer que es mira.</p><div class="card">';
+  let h='<h1>Currículum i vida laboral</h1><p class="muted">El dia de la prova s\'entrega l\'informe de vida laboral de l\'INSS i s\'omple un qüestionari sobre el currículum. Demana l\'informe abans i copia\'n els períodes aquí: la pàgina els creuarà amb la teva experiència i et marcarà què no quadra.</p><div class="card">';
   h+=CVF.map(f=>field(f,S.cv[f.id]||"","cv")).join("")+'</div>';
   CVREP.forEach(r=>{
-    h+='<h3>'+r.title+'</h3><div class="card" id="rep_'+r.id+'">'+repHtml(r)+
+    h+='<h3>'+r.title+'</h3><div class="card" id="rep_'+r.id+'">'+
+       (r.hint?'<p class="muted">'+esc(r.hint)+'</p>':"")+repHtml(r)+
        '<button class="btn ghost small" data-add="'+r.id+'">+ Afegir</button></div>';
   });
   h+=navHtml();
@@ -264,7 +274,7 @@ function repHtml(r){
     '</div>').join("");
 }
 function drawBio(){
-  let h='<h1>Biodata</h1><p class="muted">El qüestionari autobiogràfic que s\'omple abans del test. No és un trà' + 'mit: és el guió que el tribunal tindrà davant durant tota l\'entrevista. Respon tu mateixa, sense copiar de cap model.</p>';
+  let h='<h1>Qüestionari del dia de la prova</h1><p class="muted">Les bases el descriuen com un qüestionari sobre aspectes del currículum i els interessos professionals, que serveix de suport a la prova. Els opositors en diuen biodata. No hi ha cap model oficial publicat: el tribunal el dona el mateix dia. Això és una reconstrucció a partir del que fixen les bases i de les competències que s\'avaluen.</p><p class="muted" style="border-left:3px solid var(--warn);padding-left:12px">El que escriguis aquí no et puntua, però orienta el que et preguntaran a l\'entrevista mesos després. Escriu només el que puguis sostenir.</p>';
   BIO.forEach(g=>{
     h+='<h3>'+esc(g.g)+'</h3><div class="card">'+
        (g.hint?'<p class="muted">'+esc(g.hint)+'</p>':"")+
@@ -298,7 +308,7 @@ function paintTriplet(){
   if(nx)nx.disabled=!(a.most!==undefined&&a.least!==undefined);
 }
 function navHtml(disabled){
-  const last=S.step===5;
+  const last=S.step===STEPS.length-2;
   return '<div class="nav">'+
     '<button class="btn ghost" data-nav="-1" style="flex:0 0 34%">Enrere</button>'+
     '<button class="btn" data-nav="1"'+(disabled?" disabled":"")+'>'+(last?"Generar l'informe":"Continuar")+'</button></div>';
@@ -311,7 +321,6 @@ function draw(){
   else if(id==="bio")drawBio();
   else if(id==="pn")drawPN();
   else if(id==="pi")drawPI();
-  else if(id==="ent")drawEnt();
   else drawReport();
 }
 
@@ -369,6 +378,29 @@ function cvGaps(){
   if(end){const g=monthsBetween(end,cur);if(g!==null&&g>=5)out.push([end,cur,g])}
   return out;
 }
+function vlCheck(){
+  const out=[],mb=monthsBetween;
+  const vl=(S.rep.vl||[]).filter(r=>/^\d{4}-\d{1,2}/.test(r.ini||""));
+  const ex=(S.rep.exp||[]).filter(r=>/^\d{4}-\d{1,2}/.test(r.ini||""));
+  if(!vl.length)return out;
+  const near=(a,b)=>{const d=mb(a.slice(0,7),b.slice(0,7));return d!==null&&Math.abs(d)<=2};
+  vl.forEach(v=>{
+    const m=ex.find(e=>near(e.ini,v.ini));
+    if(!m)out.push({sev:"bad",txt:"A la vida laboral hi ha un període que comença el "+v.ini.slice(0,7)+
+      (v.empresa?" ("+v.empresa+")":"")+" que no apareix a la teva experiència laboral."});
+    else{
+      const f1=/^\d{4}-\d{1,2}/.test(v.fi||"")?v.fi.slice(0,7):null,
+            f2=/^\d{4}-\d{1,2}/.test(m.fi||"")?m.fi.slice(0,7):null;
+      if(f1&&f2&&Math.abs(mb(f1,f2))>2)
+        out.push({sev:"warn",txt:"La data de baixa de "+(m.empresa||v.empresa||"una feina")+" no coincideix: vida laboral "+f1+", currículum "+f2+"."});
+    }
+  });
+  ex.forEach(e=>{
+    if(!vl.some(v=>near(v.ini,e.ini)))
+      out.push({sev:"warn",txt:(e.empresa||"Una feina del currículum")+" no apareix a la vida laboral. Si era autònoma, fora d'Espanya o sense contracte, tingues preparada l'explicació."});
+  });
+  return out;
+}
 function bioIssues(){
   const out=[];
   allBio().forEach(f=>{
@@ -408,40 +440,6 @@ function divergence(pn,pi){
   return d.sort((a,b)=>b[1]-a[1]);
 }
 
-/* ---------- 10. ENTREVISTA ---------- */
-function interviewQs(){
-  const q=[],b=S.bio,pn=scoreN(),pi=scoreI(),P=k=>Math.round((pn.pct[k]+pi.pct[k])/2);
-  const low=k=>P(k)<byK(k).lo, high=k=>P(k)>byK(k).hi;
-  q.push({q:"Explica'm qui ets i què has fet fins ara, en tres minuts.",why:"Sempre obren així. Has de tenir-ho assajat i quadrat amb el currículum."});
-  q.push({q:"Per què vols ser mossa i no un altre cos?",why:"El bloc més explorat del biodata."});
-  if(b.b_sortida)q.push({q:"Has dit que vas deixar l'última feina per això. Explica'm exactament què va passar.",why:"Van directes al motiu de sortida que has escrit: és on apareixen les versions."});
-  cvGaps().forEach(g=>q.push({q:"Entre "+g[0]+" i "+g[1]+" no hi ha res al currículum. Què vas fer durant aquests "+g[2]+" mesos?",why:"Els buits de dates es pregunten sempre. Prepara la resposta amb dades concretes."}));
-  if(b.b_conflicte)q.push({q:"Sobre el conflicte que expliques: què hauries fet diferent?",why:"Busquen autocrítica, no que tinguessis raó."});
-  if(low("E"))q.push({q:"Explica'm l'última vegada que vas perdre els nervis.",why:"Contenció emocional per sota de la referència."});
-  if(low("F")||high("F"))q.push({q:"Què faries si un superior et dona una ordre que et sembla equivocada? I si et sembla il·legal?",why:"La teva relació amb l'autoritat ha quedat fora de la zona esperada, per dalt o per baix."});
-  if(low("W"))q.push({q:"T'has saltat mai un procediment perquè et semblava absurd?",why:"Necessitat de normes baixa."});
-  if(high("X"))q.push({q:"Què esperes que et doni aquesta feina a nivell personal?",why:"Necessitat de destacar alta: és l'escala on puntuar amunt resta."});
-  if(high("P")||high("L"))q.push({q:"Has tingut algun xoc amb un cap? Com et sentiries rebent ordres d'algú amb menys experiència que tu?",why:"Dominància alta en una estructura jeràrquica."});
-  if(low("B")||low("S"))q.push({q:"Com et vas integrar a l'equip l'últim cop que vas entrar en un lloc nou?",why:"Orientació social per sota: la feina és de parella i d'atenció al públic."});
-  if(low("V"))q.push({q:"Com portes els torns de nit, els caps de setmana i l'exigència física?",why:"Vigor físic per sota de la referència."});
-  if(low("Z")||(S.bio.x_mobil&&+S.bio.x_mobil<=2))q.push({q:"Si et destinen a l'altra punta de Catalunya el primer any, què fas?",why:"La destinació no es tria i ho comproven sempre."});
-  if(low("I"))q.push({q:"Explica'm una decisió que vas haver de prendre sense temps per pensar.",why:"Decisió sota pressió per sota."});
-  if(low("C")||low("D"))q.push({q:"Com t'organitzes quan tens diverses coses obertes alhora?",why:"Ordre o detall per sota: actes i atestats viuen d'això."});
-  if(scoreN().desi>=50||scoreI().desi>=50)q.push({q:"Digue'm un defecte teu que t'hagi portat un problema real.",why:"La teva desitjabilitat social ha sortit alta: entraran a buscar l'esquerda."});
-  q.push({q:"Què faràs si aquest any no entres?",why:"Mesura la motivació real i la tolerància a la frustració."});
-  q.push({q:"Com creus que reaccionaries davant d'un company que comet una irregularitat?",why:"Dilema ètic estàndard. No hi ha resposta brillant: hi ha resposta coherent."});
-  q.push({q:"Què és el que menys t'agrada de la feina de mosso?",why:"Si dius que res, has fallat: demostra que no t'has informat."});
-  return q;
-}
-function drawEnt(){
-  const qs=interviewQs();
-  let h='<h1>Entrevista</h1><p class="muted">L\'entrevista és la <strong>segona part</strong> de la tercera prova i arriba després del test, un cop es publica la llista de persones convocades. Aquestes preguntes surten del teu biodata i del teu perfil, que és exactament d\'on sortiran les seves. Redacta-les amb el mètode STAR: <strong>situació, tasca, acció i resultat</strong>.</p>';
-  h+='<ol class="qs">'+qs.map((x,i)=>'<li><div class="qtxt">'+esc(x.q)+'</div>'+
-    '<div class="muted" style="margin-bottom:7px">'+esc(x.why)+'</div>'+
-    '<textarea class="star" id="star_'+i+'" data-f="star">'+esc(S.star[i]||"")+'</textarea></li>').join("")+'</ol>';
-  h+=navHtml();
-  $("view").innerHTML=h;
-}
 /* ---------- 11. RODA ---------- */
 function arcPath(cx,cy,r0,r1,a0,a1){
   const px=(r,a)=>[(cx+r*Math.cos(a)).toFixed(2),(cy+r*Math.sin(a)).toFixed(2)];
@@ -484,12 +482,13 @@ function plan(items){
   const top=[].concat(pick("contra",3),pick("perfil",3),pick("control",2),pick("cv",2),pick("bio",3)).map(x=>phrase(x.txt));
   wk.push({t:"Ara — el currículum i la documentació",li:[
     "Quadra les dates del currículum. Cada buit de més de quatre mesos, amb una explicació preparada i amb dades concretes.",
-    "Demana l'informe de vida laboral a la Seguretat Social i revisa'l: és el document que contrasta el que expliques.",
+    "Demana l'informe de vida laboral a la Seguretat Social, copia'n els períodes al simulacre i mira què no quadra.",
     "Mira a la convocatòria què s'ha de portar el dia de la prova i tingues-ho llest amb antelació, no l'última nit."]});
   wk.push({t:"Les properes setmanes — el biodata",li:[
     "El que escriguis el dia de la prova queda fixat i és el guió de l'entrevista, que arriba setmanes o mesos després. Escriu només allò que puguis sostenir d'aquí a tres mesos.",
     "Reescriu les respostes que t'han quedat curtes o buides. Cap per sota del mínim recomanat.",
-    "Tres exemples teus escrits i memoritzats: una dificultat resolta, un conflicte i un error propi. Situació, què vas fer tu i com va acabar."
+    "Tres exemples teus escrits i memoritzats: una dificultat resolta, un conflicte i un error propi. Situació, què vas fer tu i com va acabar.",
+    "Informa't de debò sobre la feina: funcions, especialitats, destinacions. El bloc d'interessos professionals es nota molt quan està buit."
   ].concat(top.length?top:["Cap punt crític al perfil: consolida el que ja tens."])});
   wk.push({t:"Última setmana — tècnica de test",li:[
     "Repeteix el test en els dos formats i compara'ls: si el perfil et balla, és que encara contestes pensant què convé.",
@@ -501,11 +500,8 @@ function plan(items){
     "Al qüestionari de currículum i al biodata: escriu el que sigui veritat i sostenible, no el que sembli més lluït."]});
   wk.push({t:"Just en sortir — el pas que més rendeix",li:[
     "El mateix dia, abans que se t'oblidi, escriu tot el que recordis haver posat al biodata i al qüestionari de currículum.",
-    "No te'n pots endur cap còpia i a l'entrevista et preguntaran sobre allò mesos després. Qui arriba sense recordar què va escriure és qui es contradiu."]});
-  wk.push({t:"Després del 23 — l'entrevista",li:[
-    "Primer es publica la llista de persones convocades a l'entrevista; les dates les fixa el tribunal després.",
-    "A partir d'aquí, assaja en veu alta amb les preguntes d'aquesta pàgina, però sobre el que realment vas escriure el dia de la prova.",
-    "Si en algun punt vas exagerar, prepara com ho rectifiques tu abans que t'ho trobin ells."]});
+    "No te'n pots endur cap còpia i et preguntaran sobre allò mesos després. Qui arriba sense recordar què va escriure és qui es contradiu.",
+    "Guarda-ho. Quan surti la llista de convocades, aquell paper és per on començar a preparar la segona part."]});
   return{days:days,wk:wk};
 }
 
@@ -532,15 +528,6 @@ function fullText(){
       else L.push("",f.q,(v&&String(v).trim())?String(v).trim():"(sense respondre)");
     });
   });
-  const ks=Object.keys(S.star).filter(k=>S.star[k]&&S.star[k].trim());
-  if(ks.length){
-    L.push("","== RESPOSTES D'ENTREVISTA ==");
-    const qs=interviewQs();
-    ks.sort((a,b)=>a-b).forEach(k=>{
-      const q=qs[+k];
-      L.push("",(q?q.q:"Pregunta "+(+k+1)),S.star[k].trim());
-    });
-  }
   return L.join("\n");
 }
 
@@ -594,7 +581,15 @@ function drawReport(){
      c.map(x=>'<div class="flag '+x[0]+'"><b>'+esc(x[1])+'</b><span>'+esc(x[2])+'</span></div>').join("")+'</div>';
 
   /* currículum i biodata */
-  h+='<div class="card"><h2>Currículum i biodata</h2>';
+  h+='<div class="card"><h2>Currículum, vida laboral i qüestionari</h2>';
+  const vlc=vlCheck();
+  if(vlc.length){vlc.slice(0,10).forEach(x=>{items.push({src:"cv",sev:x.sev,txt:x.txt});
+    h+='<div class="flag '+x.sev+'"><b>'+esc(x.txt)+'</b></div>'});
+  }else if((S.rep.vl||[]).length){
+    h+='<div class="flag ok"><b>La vida laboral quadra amb el currículum</b><span>Cada període de l\'informe té el seu lloc al que has escrit.</span></div>';
+  }else{
+    h+='<div class="flag warn"><b>No has introduït la vida laboral</b><span>Demana l\'informe a la Seguretat Social i copia\'n els períodes: és el document contra el qual contrastaran el que escriguis.</span></div>';
+  }
   if(gaps.length){gaps.forEach(g=>{
     items.push({src:"cv",sev:"bad",txt:"Buit al currículum de "+g[2]+" mesos ("+g[0]+" a "+g[1]+")"});
     h+='<div class="flag bad"><b>Buit de '+g[2]+' mesos: '+g[0]+' → '+g[1]+'</b><span>Els buits de dates es pregunten sempre. Prepara què vas fer, amb dades.</span></div>'});
@@ -606,7 +601,7 @@ function drawReport(){
   h+='</div>';
 
   /* contradiccions */
-  h+='<div class="card"><h2>Contradiccions biodata ↔ test</h2>';
+  h+='<div class="card"><h2>Contradiccions entre el que escrius i el test</h2>';
   if(cc.length){cc.forEach(x=>{items.push({src:"contra",sev:"bad",txt:x[0]});
     h+='<div class="flag bad"><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></div>'});
   }else h+='<div class="flag ok"><b>Cap contradicció detectada</b><span>El que dius de tu i el que diu el test van en la mateixa direcció. És exactament el que es busca.</span></div>';
@@ -626,6 +621,7 @@ function drawReport(){
    "\n- Incoherència: "+incAvg.toFixed(2)+"\n- Respostes al mig: "+Math.round(pn.mid*100)+"%  extremes: "+Math.round(pn.ext*100)+"%  mitjana: "+pn.agr.toFixed(2)+"/7"+
    (dv.length?"\n- Divergència N>I a: "+dv.map(d=>d[0].k+" (+"+d[1]+")").join(", "):"")+
    "\n\nCURRÍCULUM\n"+(gaps.length?gaps.map(g=>"- Buit de "+g[2]+" mesos: "+g[0]+" a "+g[1]).join("\n"):"- Sense buits rellevants")+
+   "\n\nVIDA LABORAL\n"+(vlc.length?vlc.map(x=>"- ["+x.sev+"] "+x.txt).join("\n"):((S.rep.vl||[]).length?"- Quadra amb el currículum":"- No introduïda"))+
    "\n\nBIODATA\n"+(bi.length?bi.map(x=>"- ["+x.sev+"] "+x.txt).join("\n"):"- Complet")+
    "\n\nCONTRADICCIONS\n"+(cc.length?cc.map(x=>"- "+x[0]).join("\n"):"- Cap")+
    "\n\nPLA\n"+pl.wk.map(w=>w.t+"\n"+w.li.map(l=>"  · "+l).join("\n")).join("\n")+"\n";
@@ -633,7 +629,7 @@ function drawReport(){
      '<textarea class="dump" id="dump" readonly>'+esc(txt)+'</textarea>'+
      '<button class="btn ghost small" id="copy" style="margin-top:10px">Copia l\'informe</button></div>';
   h+='<div class="card"><h2>Les teves respostes</h2>'+
-     '<p class="muted">Aquest botó copia-ho tot de cop: els resultats del test, el currículum, el biodata i el que hagis escrit a les preguntes d\'entrevista. És el que has d\'enviar a qui t\'estigui ajudant a preparar la prova, perquè pugui llegir les teves respostes al costat del teu perfil. Ho copies i ho envies tu: d\'aquesta pàgina no surt res sol.</p>'+
+     '<p class="muted">Aquest botó copia-ho tot de cop: els resultats del test, el currículum amb la vida laboral i totes les respostes del qüestionari. És el que has d\'enviar a qui t\'estigui ajudant a preparar la prova, perquè pugui llegir les teves respostes al costat del teu perfil. Ho copies i ho envies tu: d\'aquesta pàgina no surt res sol.</p>'+
      '<button class="btn ghost small" id="copyall">Copia totes les meves respostes</button>'+
      '<textarea class="dump" id="dumpall" readonly hidden style="margin-top:10px"></textarea></div>';
   h+='<div class="row2"><button class="btn ghost" data-nav="-1">Tornar a l\'entrevista</button>'+
@@ -644,22 +640,25 @@ function drawReport(){
 function drawIntro(){
   const prog=(S.an.filter(x=>x!==undefined).length||0)+(S.ai.filter(Boolean).length||0)+
     Object.keys(S.bio).length+Object.keys(S.cv).length;
-  $("view").innerHTML='<span class="tag">Simulacre complet · 3a prova</span>'+
-  '<h1>Adequació psicoprofessional<br>Mossos d\'Esquadra</h1>'+
-  '<p class="muted">Currículum, biodata, qüestionari de personalitat en els dos formats i entrevista. Entre 60 i 90 minuts.</p>'+
-  '<div class="card"><h2>Com funciona</h2><ol style="margin:0;padding-left:18px">'+
-  '<li style="margin-bottom:6px"><strong>Currículum</strong> — dades i cronologia. Detecta buits de dates.</li>'+
-  '<li style="margin-bottom:6px"><strong>Biodata</strong> — el qüestionari autobiogràfic del dia de la prova.</li>'+
+  $("view").innerHTML='<span class="tag">Simulacre del dia de la prova</span>'+
+  '<h1>Test de competències<br>Mossos d\'Esquadra</h1>'+
+  '<p class="muted">Currículum, vida laboral, qüestionari del dia i test de personalitat en els dos formats. Entre 60 i 90 minuts.</p>'+
+  '<div class="card"><h2>Què hi ha el dia de la prova</h2>'+
+  '<p>Segons la base 6.1.3 de la convocatòria 46/26, aquell dia es fan tres coses: entregar l\'informe de vida laboral de l\'INSS, omplir un qüestionari sobre el currículum i els interessos professionals, i fer el test de competències.</p>'+
+  '<p>Res d\'això et puntua per separat. La qualificació d\'apte o no apte surt al final, integrant el test amb l\'entrevista, que arriba setmanes o mesos després. El test, diuen les bases, és un element previ per orientar el contingut de l\'entrevista.</p>'+
+  '<p class="muted" style="margin:0">Dit d\'una altra manera: el que escriguis aquell dia decideix per on t\'entraran després.</p></div>'+
+  '<div class="card"><h2>Els passos</h2><ol style="margin:0;padding-left:18px">'+
+  '<li style="margin-bottom:6px"><strong>Currículum i vida laboral</strong> — creua els períodes de l\'informe de l\'INSS amb la teva experiència i marca el que no quadra.</li>'+
+  '<li style="margin-bottom:6px"><strong>Qüestionari del dia</strong> — currículum i interessos professionals, reconstruït a partir de les bases.</li>'+
   '<li style="margin-bottom:6px"><strong>Test normatiu</strong> — 128 afirmacions amb escala d\'1 a 7.</li>'+
   '<li style="margin-bottom:6px"><strong>Test ipsatiu</strong> — 42 tripletes: la que més i la que menys.</li>'+
-  '<li style="margin-bottom:6px"><strong>Entrevista</strong> — preguntes generades del teu biodata i del teu perfil.</li>'+
-  '<li><strong>Informe</strong> — perfil, contradiccions i pla de treball.</li></ol></div>'+
+  '<li><strong>Informe</strong> — perfil, contradiccions i pla fins al dia de la prova.</li></ol></div>'+
   '<div class="card"><h2>Abans de començar</h2><ul style="margin:0;padding-left:18px">'+
-  '<li style="margin-bottom:6px">Fes-ho d\'una tirada si pots, com el dia real. Si ho deixes a mitges es desa i pots continuar després.</li>'+
+  '<li style="margin-bottom:6px">Demana l\'informe de vida laboral a la Seguretat Social i tingues-lo a mà.</li>'+
   '<li style="margin-bottom:6px">Al test, <strong>primera reacció</strong>. Pensar què convé és el que activen els controls.</li>'+
-  '<li style="margin-bottom:6px">Al biodata, respon tu mateixa. Un biodata brillant que no et representa es desmunta a l\'entrevista.</li>'+
+  '<li style="margin-bottom:6px">Al qüestionari, respon tu mateixa. Una resposta brillant que no et representa es desmunta mesos després.</li>'+
   '<li>Tot es desa <strong>només al teu mòbil</strong>. No s\'envia res enlloc.</li></ul></div>'+
-  '<p class="muted" style="border-left:3px solid var(--warn);padding-left:12px">No és el test oficial de Talogy ni fa servir els seus barems: els ítems i les zones de referència són propis. Serveix per entrenar el format, la coherència i l\'entrevista.</p>'+
+  '<p class="muted" style="border-left:3px solid var(--warn);padding-left:12px">No és el test oficial de Talogy ni fa servir els seus barems, i el qüestionari del dia no és públic: això és una reconstrucció a partir de les bases. Serveix per entrenar el format, la coherència i el que hauràs d\'escriure.</p>'+
   '<button class="btn" data-nav="1">'+(prog?"Continuar on ho vaig deixar":"Començar el simulacre")+'</button>'+
   (prog?'<button class="btn ghost" id="reset">Esborrar-ho tot i començar de nou</button>':"");
 }
@@ -673,7 +672,6 @@ document.addEventListener("input",e=>{
   }
   if(f==="cv"){S.cv[t.id]=t.value;save()}
   else if(f==="bio"){S.bio[t.id]=t.value;wcPaint();save()}
-  else if(f==="star"){S.star[t.id.slice(5)]=t.value;save()}
 });
 document.addEventListener("change",e=>{
   const t=e.target,f=t.dataset.f;
