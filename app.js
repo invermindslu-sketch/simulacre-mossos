@@ -435,7 +435,7 @@ function interviewQs(){
 }
 function drawEnt(){
   const qs=interviewQs();
-  let h='<h1>Entrevista</h1><p class="muted">Aquestes preguntes surten del teu biodata i del teu perfil. Redacta-les amb el mètode STAR: <strong>situació, tasca, acció i resultat</strong>. Frases curtes i exemples amb dades.</p>';
+  let h='<h1>Entrevista</h1><p class="muted">L\'entrevista és la <strong>segona part</strong> de la tercera prova i arriba després del test, un cop es publica la llista de persones convocades. Aquestes preguntes surten del teu biodata i del teu perfil, que és exactament d\'on sortiran les seves. Redacta-les amb el mètode STAR: <strong>situació, tasca, acció i resultat</strong>.</p>';
   h+='<ol class="qs">'+qs.map((x,i)=>'<li><div class="qtxt">'+esc(x.q)+'</div>'+
     '<div class="muted" style="margin-bottom:7px">'+esc(x.why)+'</div>'+
     '<textarea class="star" id="star_'+i+'" data-f="star">'+esc(S.star[i]||"")+'</textarea></li>').join("")+'</ol>';
@@ -482,19 +482,30 @@ function plan(items){
     return t;
   };
   const top=[].concat(pick("contra",3),pick("perfil",3),pick("control",2),pick("cv",2),pick("bio",3)).map(x=>phrase(x.txt));
-  wk.push({t:"Aquesta setmana — tancar el relat",li:[
-    "Reescriu el biodata amb les respostes que t'han quedat curtes o buides. Cap resposta per sota del mínim recomanat.",
-    "Quadra les dates del currículum amb el que expliques. Cada buit de més de 4 mesos, amb una explicació preparada.",
-    "Tres exemples STAR escrits i memoritzats: una dificultat resolta, un conflicte i un error teu."]});
-  wk.push({t:"Setmana següent — els punts fora de zona",li:top.length?top:["Cap punt crític: consolidar el que ja tens."]});
-  wk.push({t:"Última setmana — assaig",li:[
-    "Repeteix el test en els dos formats i compara: si el perfil et balla, és que encara contestes pensant què convé.",
-    "Assaja l'entrevista en veu alta amb algú, amb les preguntes d'aquesta pàgina i cronòmetre.",
-    "Repassa què fa un mosso de l'escala bàsica: funcions, especialitats, destinacions. No saber-ho és la fallada més comuna."]});
-  wk.push({t:"Dia 23 — l'examen",li:[
-    "Porta el currículum i la documentació ordenada.",
+  wk.push({t:"Ara — el currículum i la documentació",li:[
+    "Quadra les dates del currículum. Cada buit de més de quatre mesos, amb una explicació preparada i amb dades concretes.",
+    "Demana l'informe de vida laboral a la Seguretat Social i revisa'l: és el document que contrasta el que expliques.",
+    "Mira a la convocatòria què s'ha de portar el dia de la prova i tingues-ho llest amb antelació, no l'última nit."]});
+  wk.push({t:"Les properes setmanes — el biodata",li:[
+    "El que escriguis el dia de la prova queda fixat i és el guió de l'entrevista, que arriba setmanes o mesos després. Escriu només allò que puguis sostenir d'aquí a tres mesos.",
+    "Reescriu les respostes que t'han quedat curtes o buides. Cap per sota del mínim recomanat.",
+    "Tres exemples teus escrits i memoritzats: una dificultat resolta, un conflicte i un error propi. Situació, què vas fer tu i com va acabar."
+  ].concat(top.length?top:["Cap punt crític al perfil: consolida el que ja tens."])});
+  wk.push({t:"Última setmana — tècnica de test",li:[
+    "Repeteix el test en els dos formats i compara'ls: si el perfil et balla, és que encara contestes pensant què convé.",
+    "Entrena el ritme. Primera reacció i endavant: donar-hi voltes és el que descol·loca el perfil.",
+    "Repassa què fa un mosso de l'escala bàsica: funcions, especialitats, destinacions."]});
+  wk.push({t:"Dia 23 — la prova",li:[
+    "Porta la documentació ordenada, el currículum i l'informe de vida laboral.",
     "Al test: ritme ràpid, primera reacció, i cap frase absoluta donada per bona.",
-    "A l'entrevista: el que diguis ha de coincidir amb el biodata. Si en un punt vas exagerar, rectifica-ho tu abans que t'ho trobin."]});
+    "Al qüestionari de currículum i al biodata: escriu el que sigui veritat i sostenible, no el que sembli més lluït."]});
+  wk.push({t:"Just en sortir — el pas que més rendeix",li:[
+    "El mateix dia, abans que se t'oblidi, escriu tot el que recordis haver posat al biodata i al qüestionari de currículum.",
+    "No te'n pots endur cap còpia i a l'entrevista et preguntaran sobre allò mesos després. Qui arriba sense recordar què va escriure és qui es contradiu."]});
+  wk.push({t:"Després del 23 — l'entrevista",li:[
+    "Primer es publica la llista de persones convocades a l'entrevista; les dates les fixa el tribunal després.",
+    "A partir d'aquí, assaja en veu alta amb les preguntes d'aquesta pàgina, però sobre el que realment vas escriure el dia de la prova.",
+    "Si en algun punt vas exagerar, prepara com ho rectifiques tu abans que t'ho trobin ells."]});
   return{days:days,wk:wk};
 }
 
